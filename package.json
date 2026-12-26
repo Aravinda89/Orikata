@@ -1,0 +1,17 @@
+{
+  "name": "orikata",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Learn origami step by step, from first folds to advanced models, with 3D paper that really folds.",
+  "type": "module",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "folds": "node tools/sheet.mjs",
+    "check": "node tools/sheet.mjs && node tools/check.mjs",
+    "setup": "playwright install chromium"
+  },
+  "devDependencies": {
+    "playwright": "1.64.0",
+    "three": "0.160.0"
+  }
+}

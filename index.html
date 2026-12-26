@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orikata: learn origami, fold by fold</title>
+<meta name="description" content="Learn origami step by step, from your first folds to the crane, the lily and the Miura fold, with 3D paper you can turn and replay.">
+<meta name="theme-color" content="#ffc93c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23d8352f' d='M3 3h26v16L19 29H3z'/%3E%3Cpath fill='%238e1c1a' d='M29 19 19 29V19z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/" } }</script>
+</head>
+<body>
+
+<main id="home">
+  <section class="hero">
+    <header>
+      <a class="mark" href="#/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 3h26v16L19 29H3z"/><path class="dark" d="M29 19 19 29V19z"/></svg>Orikata</a>
+      <nav aria-label="Page"><a href="#models">Models</a><a href="#school">Fold school</a></nav>
+    </header>
+    <div class="pitch">
+      <h1>Learn origami, fold by fold</h1>
+      <p>Thirteen models, from a dog in five steps to a lily in fourteen. The paper on the screen folds like the paper in your hands, and you can turn it, slow it down and play it again.</p>
+      <p class="go"><a class="button" id="start" href="#/dog/1">Start with the dog</a></p>
+      <p class="small" id="progress" hidden></p>
+    </div>
+    <div class="show">
+      <canvas id="film" aria-label="A square sheet of paper that folds into a crane"></canvas>
+      <label class="fold"><span>Square</span><input type="range" id="filmBar" min="0" max="1000" value="1000" aria-label="Fold the crane"><span>Crane</span></label>
+    </div>
+  </section>
+  <div id="models"></div>
+  <section id="school" class="level school">
+    <div class="head"><h2>Fold school</h2><p>Ten short lessons, one for each fold and base. The models link to them when you need them.</p></div>
+    <div class="cards small"></div>
+  </section>
+  <footer>
+    <p>Orikata (折り方) is Japanese for “way of folding”. All the models here are traditional, except the Miura fold, which was designed by Koryo Miura.</p>
+    <p>You need square paper, 15 cm or larger, coloured on one side. Printer paper cut to a square works too.</p>
+  </footer>
+</main>
+
+<main id="lesson" hidden>
+  <div class="stage">
+    <canvas id="table" aria-label="The paper in 3D. Drag to turn it."></canvas>
+    <a class="back" href="#/" id="leave">All models</a>
+    <div class="tools" role="group" aria-label="View">
+      <button type="button" id="resetView">Reset view</button>
+    </div>
+    <p class="key" id="key" aria-hidden="true"><span class="v"></span>Fold towards you<span class="m"></span>Fold away from you</p>
+  </div>
+  <section class="panel" aria-label="Instructions">
+    <div class="scroll">
+      <p class="where"><span id="name"></span><span id="count"></span></p>
+      <ol id="dots" aria-label="Steps"></ol>
+      <div id="words" aria-live="polite">
+        <h1 id="title"></h1>
+        <p id="text"></p>
+        <p id="tip" class="tip"></p>
+        <p id="need" class="need"></p>
+        <a id="skill" class="skill" hidden></a>
+      </div>
+      <div class="choices">
+        <button type="button" id="loop" aria-pressed="true">Repeat</button>
+        <button type="button" id="slow" aria-pressed="false">Slow</button>
+        <button type="button" id="speak" aria-pressed="false" hidden>Read aloud</button>
+      </div>
+      <fieldset class="colours"><legend>Paper colour</legend><div id="colours"></div></fieldset>
+      <details id="open"><summary>Creases on the open paper</summary><div id="pattern"></div><p>This is what you would see if you opened the paper after this step. New creases are dark.</p></details>
+    </div>
+    <div class="bar">
+      <div class="scrub"><button type="button" id="play" aria-label="Pause"></button><input type="range" id="time" min="0" max="1000" value="0" aria-label="Move through this step"></div>
+      <div class="turn"><button type="button" id="prev">Back</button><button type="button" id="next" class="button">Next step</button></div>
+    </div>
+  </section>
+  <section class="done" id="done" hidden aria-label="Finished">
+    <div><h2 id="doneTitle"></h2><p id="doneText"></p><p class="go"><a class="button" id="doneNext"></a><a class="plain" href="#/">All models</a></p></div>
+  </section>
+</main>
+
+<p id="fail" hidden></p>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

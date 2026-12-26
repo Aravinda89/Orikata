@@ -15,7 +15,7 @@ const LIE = { table: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], stand: [[1, 0, 0], [0, 0
 const look = (turn, height) => { const a = turn * Math.PI / 180, e = height * Math.PI / 180; return new THREE.Vector3(Math.sin(a) * Math.cos(e), -Math.cos(a) * Math.cos(e), Math.sin(e)); };
 const VIEWS = {
   table: { lie: 'table', from: look(0, 62) }, box: { lie: 'table', from: look(28, 40) }, miura: { lie: 'table', from: look(-24, 48) }, low: { lie: 'table', from: look(148, 30) },
-  stand: { lie: 'stand', from: look(24, 17) }, plane: { lie: 'plane', from: look(-150, 30) },
+  stand: { lie: 'stand', from: look(24, 17) }, boat: { lie: 'stand', from: look(28, 30) }, plane: { lie: 'plane', from: look(-150, 30) },
 };
 Object.values(VIEWS).forEach((v) => { v.q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...LIE[v.lie].map((a) => new THREE.Vector3(...a)))); });
 
@@ -93,7 +93,7 @@ export class Stage {
     steps.forEach((s) => {
       const view = s.view || 'table', n = s.moves.length;
       s.moves.forEach((m, k) => {
-        const base = { hinge: 1.5, turn: 1.2, solve: 2.4, reverse: 2.2, tilt: 1.8 }[m.kind], run = m.quick ? 0.28 : m.back ? 0.8 : film ? base * 0.62 : n > 6 ? base * 0.7 : base, guided = m.lines.length || m.arrows.length;
+        const base = { hinge: 1.5, turn: 1.2, solve: 2.4, reverse: 2.2, tilt: 1.8, rigid: 2.6 }[m.kind], run = m.quick ? 0.28 : m.back ? 0.8 : film ? base * 0.62 : n > 6 ? base * 0.7 : base, guided = m.lines.length || m.arrows.length;
         const hold = film ? 0.06 : m.back || m.quick ? 0.12 : guided ? (k ? 0.7 : 1.3) : 0.25;
         this.parts.push({ step: s, move: m, start: t, hold, run, from: k ? view : past, to: view, share: [k / n, (k + 1) / n] }); t += hold + run;
       });
@@ -182,10 +182,10 @@ export class Stage {
   /** Eyes and noses, drawn on whatever paper lies on top at that place. */
   drawFace(step) {
     this.face.clear(); if (!step?.face) return; const m = step.moves.at(-1), E = ends(m);
-    step.face.forEach(({ at: [x, y], r, wide = 1 }) => {
+    step.face.forEach(({ at: [x, y], r, wide = 1, square }) => {
       const spot = [[x - 0.01, y - 0.01], [x + 0.01, y - 0.01], [x, y + 0.01]]; let z = 0;
       m.faces.forEach((f, i) => { const flat = f.poly.map((p) => put(E[i].E1, p)); if (flat.some((p) => Math.abs(p[2]) > 1e-3)) return; let P = flat.map((p) => [p[0], p[1]]); if (front(E[i].E1)[2] < 0) P = P.reverse(); if (overlap(P, spot)) z = Math.max(z, E[i].q1 * Math.sign(front(E[i].E1)[2])); });
-      const d = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: '#1b1a20', transparent: true })); d.scale.x = wide; d.position.set(x, y, z + 0.004); this.face.add(d);
+      const d = new THREE.Mesh(square ? new THREE.PlaneGeometry(2 * r, 2 * r) : new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: '#1b1a20', transparent: true })); d.scale.x = wide; d.position.set(x, y, z + 0.004); this.face.add(d);
     });
   }
 

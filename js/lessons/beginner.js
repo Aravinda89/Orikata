@@ -86,3 +86,19 @@ export const plane = {
     ]));
   },
 };
+
+export const bookmark = {
+  id: 'bookmark', name: 'Corner bookmark', level: 1, minutes: 4, sheet: diamond, up: 'white', colour: '#7d4cc2', paper: 'One square, 10 to 15 cm. Printer paper works well',
+  intro: 'A little monster that bites the corner of a page and keeps your place. You make a real pocket, and nothing needs glue.',
+  build(p) {
+    p.step({ title: 'Fold the bottom corner up', skill: 'valley', text: 'Start with the white side up and a corner at the top. Fold the bottom corner up to the top corner.' }, () => p.valley(across(0), { move: [0, -1] }));
+    p.step({ title: 'Crease the two sides', skill: 'crease', text: 'Fold the right corner up to the top corner, press, and open it again. Do the same with the left corner.' }, () => p.crease(ray([0, 0], 45), { move: [1.2, 0.05] }).crease(ray([0, 0], 135), { move: [-1.2, 0.05] }));
+    p.step({ title: 'Fold one layer down', text: 'There are two layers at the top corner. Fold only the front one down to the middle of the bottom edge. This makes the pocket.' }, () => p.valley(across(R / 2), { move: [0, 1.2], layers: 1 }));
+    p.step({ title: 'Fold the right corner up', text: 'Fold the right corner up again along its crease, over the pocket.' }, () => p.valley(ray([0, 0], 45), { move: [1.2, 0.05] }));
+    p.step({ title: 'Tuck it into the pocket', text: 'Fold the same corner down over the edge of the pocket and slide it inside.', tip: 'Open the pocket a little with one finger first.' }, () => p.valley(across(R / 2), { move: [0.05, 1.25], layers: 2, tuck: { at: [0.1, 0.4], under: 4 } }));
+    p.step({ title: 'Do the left corner too', text: 'Fold the left corner up along its crease, then down into the pocket in the same way.' }, () => {
+      p.valley(ray([0, 0], 135), { move: [-1.2, 0.05] }); p.valley(across(R / 2), { move: [-0.05, 1.25], layers: 2, tuck: { at: [-0.1, 0.4], under: 4 } });
+    });
+    p.step({ title: 'Turn it round', text: 'Turn the bookmark upside down, so that the mouth looks down. Push it over the corner of a page.', final: true, face: [{ at: [-0.19, 1.0], r: 0.075 }, { at: [0.19, 1.0], r: 0.075 }], tip: 'Draw eyes, and glue on paper teeth if you like.' }, () => p.spin(180));
+  },
+};

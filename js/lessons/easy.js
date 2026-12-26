@@ -1,5 +1,5 @@
 // Level 2: folds through some of the layers, and the first reverse folds.
-import { across, ap, halve, lerp, mirror, ray, turn, upright } from '../fold/geom.js';
+import { across, ap, bring, halve, lerp, mirror, ray, turn, upright } from '../fold/geom.js';
 import { R } from './bases.js';
 
 const diamond = { m: turn(45) };
@@ -70,5 +70,59 @@ export const frog = {
     p.step({ title: 'Make the spring', skill: 'pleat', text: 'Fold the same part back down in half. This pleat is the spring that makes the frog jump. Do not press it too hard.' }, () => p.valley(across(-0.25), { move: [0.1, -0.05], layers: 2 }));
     p.step({ title: 'Turn it over', text: 'Turn the frog over and put it on a smooth table.' }, () => p.turnOver());
     p.step({ title: 'Make it jump', text: 'Press the back edge down with a fingertip and let your finger slip off.', final: true, view: 'low', face: [{ at: [-0.09, 0.3], r: 0.035 }, { at: [0.09, 0.3], r: 0.035 }] }, () => p.tilt([{ line: across(-0.25), move: [0.1, -0.4], layers: 2, from: 'bottom', angle: -32 }, { line: across(-0.5), move: [0.1, -0.3], layers: 4, from: 'bottom', angle: -26 }]));
+  },
+};
+
+export const cicada = {
+  id: 'cicada', name: 'Cicada', level: 2, minutes: 5, sheet: diamond, up: 'white', colour: '#5d7d2b', paper: 'One square, coloured on one side',
+  intro: 'Cicadas sing all summer in Japan, and children fold this one at school. It shows how folding one layer at a time makes a pattern of stripes.',
+  build(p) {
+    p.step({ title: 'Fold the bottom corner up', text: 'Start with the white side up and a corner at the top. Fold the bottom corner up to the top corner.' }, () => p.valley(across(0), { move: [0, -1] }));
+    p.step({ title: 'Side corners to the top', text: 'Fold the left and right corners up to the top corner. You get a smaller square standing on its point.' }, () => p.together(() => {
+      p.valley(ray([0, 0], 45), { move: [1.2, 0.1] }); p.valley(ray([0, 0], 135), { move: [-1.2, 0.1] });
+    }));
+    p.step({ title: 'Fold the wings down', text: 'Fold the two loose points down at a slant, so that their tips stick out below the body.' }, () => p.together(() => {
+      p.valley(bring([0, R], [0.52, -0.13]), { move: [0.03, R - 0.06], layers: 2 }); p.valley(bring([0, R], [-0.52, -0.13]), { move: [-0.03, R - 0.06], layers: 2 });
+    }));
+    p.step({ title: 'Fold one layer down', text: 'Two layers are left at the top corner. Fold the front one down over the wings.' }, () => p.valley(across(0.83), { move: [0, 1.3], layers: 1 }));
+    p.step({ title: 'Fold the other layer down', text: 'Fold the last layer down as well, but a little higher, so that a stripe of the first one still shows. This is the head.' }, () => p.valley(across(0.93), { move: [0, 1.3], layers: 1 }));
+    p.step({ title: 'Fold the sides back', skill: 'mountain', text: 'Fold the left and right sides behind the body. Make both the same.', final: true, face: [{ at: [-0.31, 0.865], r: 0.045 }, { at: [0.31, 0.865], r: 0.045 }], tip: 'Draw an eye on each side of the head.' }, () => p.together(() => {
+      p.mountain([[0.47, 1], [0.58, 0]], { move: [0.66, 0.7] }); p.mountain([[-0.47, 1], [-0.58, 0]], { move: [-0.66, 0.7] });
+    }));
+  },
+};
+
+export const house = {
+  id: 'house', name: 'House', level: 2, minutes: 4, up: 'white', colour: '#c4452f', paper: 'One square, coloured on one side',
+  intro: 'White walls and a coloured roof from one sheet. The roof is your first squash fold, and it is an easy one.',
+  build(p) {
+    p.step({ title: 'Fold the top edge down', text: 'Start with the white side up and an edge at the top. Fold the top edge down to the bottom edge.' }, () => p.valley(across(0), { move: [0, 0.9] }));
+    p.step({ title: 'Crease the middle', skill: 'crease', text: 'Fold the paper in half from side to side and open it again.' }, () => p.crease(upright(0), { move: [0.9, -0.5] }));
+    p.step({ title: 'Sides to the middle', text: 'Fold the left and right edges in to the middle crease.' }, () => p.together(() => {
+      p.valley(upright(0.5), { move: [0.95, -0.5] }); p.valley(upright(-0.5), { move: [-0.95, -0.5] });
+    }));
+    p.step({ title: 'Open the right side', skill: 'squash', text: 'Put a finger between the two layers of the right flap. Swing the top layer back out to the right and press the top flat. A roof appears.' }, () => p.squash({ from: [0.5, 0], hinge: [0.5, -1], edge: [0, 0] }));
+    p.step({ title: 'Open the left side', skill: 'squash', text: 'Do the same on the left. Your house is finished.', final: true, face: [{ at: [0, -0.86], r: 0.14, wide: 0.62, square: true }, { at: [-0.72, -0.76], r: 0.075, square: true }, { at: [0.72, -0.76], r: 0.075, square: true }], tip: 'Draw a door and windows, or make a whole street of houses.' }, () => p.squash({ from: [-0.5, 0], hinge: [-0.5, -1], edge: [0, 0] }));
+  },
+};
+
+// The collar points must hang lower than the shoulders, or the front could not slide under them.
+const SW = 0.7, SH = 1.12, TOP = SH - 0.27, side = SW / 2, tipX = 0.13, tipY = TOP - 0.315, chest = TOP - 0.24;
+export const shirt = {
+  id: 'shirt', name: 'Shirt', level: 2, minutes: 7, sheet: { outline: [[-SW, -SH], [SW, -SH], [SW, SH], [-SW, SH]] }, up: 'white', colour: '#2f6fb8', paper: 'One sheet, about 14 × 22 cm, coloured on one side. A5 also works',
+  intro: 'A shirt with sleeves and a white collar, for the front of a card. Fold it from striped paper and it looks as if a tailor made it.',
+  build(p) {
+    p.step({ title: 'Crease the middle', skill: 'crease', text: 'Put the sheet upright in front of you, white side up. Fold it in half the long way and open it again.' }, () => p.crease(upright(0), { move: [SW - 0.1, 0] }));
+    p.step({ title: 'Fold the top edge back', skill: 'mountain', text: 'Fold a strip at the top behind the sheet. It should be about two fingers wide. It becomes the collar.' }, () => p.mountain(across(TOP), { move: [0.1, SH - 0.03] }));
+    p.step({ title: 'Sides to the middle', text: 'Fold the two long edges in to the middle crease.' }, () => p.together(() => {
+      p.valley(upright(side), { move: [SW - 0.05, 0] }); p.valley(upright(-side), { move: [0.05 - SW, 0] });
+    }));
+    p.step({ title: 'Fold out the sleeves', text: 'At the bottom there are two loose corners in the middle. Fold each one outwards at a slant, so that it sticks out past the side.' }, () => p.together(() => {
+      p.valley([[side, -SH], [0, -SH + 0.72]], { move: [0.03, -SH + 0.05], layers: 1 }); p.valley([[-side, -SH], [0, -SH + 0.72]], { move: [-0.03, -SH + 0.05], layers: 1 });
+    }));
+    p.step({ title: 'Make the collar', text: 'Fold the two top corners to the front. Their points come close to the middle line, but they do not quite touch it.' }, () => p.together(() => {
+      p.valley(bring([side, TOP], [tipX, tipY]), { move: [side - 0.02, TOP - 0.03] }); p.valley(bring([-side, TOP], [-tipX, tipY]), { move: [0.02 - side, TOP - 0.03] });
+    }));
+    p.step({ title: 'Fold the bottom up', text: 'Fold the bottom edge up to the shoulders and slide it under the two points of the collar. The sleeves come up with it.', final: true, tip: 'Draw buttons, or fold a tiny tie.', face: [0.34, 0.18, 0.02].map((y) => ({ at: [0, y], r: 0.022 })) }, () => p.valley(across((chest - SH) / 2), { move: [0.1, -SH + 0.03], tuck: { at: [0.16, TOP - 0.19], under: 4 } }));
   },
 };

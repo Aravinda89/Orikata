@@ -4,7 +4,7 @@
 // movement is close to real life, not exact. The start and the end are always exact.
 import { det, dist } from './geom.js';
 import { joints } from './sheet.js';
-import { GAP, angleOf, flatPlace, front, hinge, layOut, leftOf, middle, put, vec as v } from './space.js';
+import { GAP, angleOf, carry, flatPlace, front, hinge, layOut, leftOf, middle, put, vec as v } from './space.js';
 
 const FRAMES = 25, ROUNDS = 160, OPEN = 0.68;
 
@@ -43,10 +43,11 @@ export function solve(move) {
   }).filter((f) => f.r[2] >= 0 && f.r[3] >= 0);
   const still = []; faces.forEach((f, k) => { if (on[k].every((i) => Math.hypot(X0[3 * i] - X1[3 * i], X0[3 * i + 1] - X1[3 * i + 1], X0[3 * i + 2] - X1[3 * i + 2]) < 1e-6)) on[k].forEach((i) => { if (!still.includes(i)) still.push(i); }); });
 
+  const hold = move.pin ? 1 : 0.3;                                                        // paper that lies still: pinned to the table, or held loosely
   const relax = (X, t, rounds) => {
     for (let k = 0; k < rounds; k++) {
       for (const f of folds) bend(X, f.r, f.t0 + (f.t1 - f.t0) * t, k < rounds * 0.8 ? 0.35 : 0.12);
-      for (const i of still) for (let c = 0; c < 3; c++) X[3 * i + c] += 0.3 * (X0[3 * i + c] - X[3 * i + c]);
+      for (const i of still) for (let c = 0; c < 3; c++) X[3 * i + c] += hold * (X0[3 * i + c] - X[3 * i + c]);
       for (let pass = 0; pass < 2; pass++) for (const [a, b, l] of rods) {
         const x = X[3 * a] - X[3 * b], y = X[3 * a + 1] - X[3 * b + 1], z = X[3 * a + 2] - X[3 * b + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-9, g = 0.5 * (d - l) / d;
         X[3 * a] -= g * x; X[3 * a + 1] -= g * y; X[3 * a + 2] -= g * z; X[3 * b] += g * x; X[3 * b + 1] += g * y; X[3 * b + 2] += g * z;
@@ -54,7 +55,7 @@ export function solve(move) {
     }
   };
   // Run forwards from the start and backwards from the end, then blend, so both ends are exact.
-  const run = (from, back) => { const out = [from]; let X = Float64Array.from(from), prev = X; for (let k = 1; k < FRAMES; k++) { const t = k / (FRAMES - 1), next = X.map((x, i) => x + 0.9 * (x - prev[i])); relax(next, back ? 1 - t : t, ROUNDS); prev = X; X = next; out.push(X); } return back ? out.reverse() : out; };
+  const run = (from, back) => { const out = [from]; let X = Float64Array.from(from), prev = X; for (let k = 1; k < FRAMES; k++) { const t = k / (FRAMES - 1), next = X.map((x, i) => x + 0.9 * (x - prev[i])); relax(next, back ? 1 - t : t, ROUNDS); if (move.pin) still.forEach((i) => { for (let c = 0; c < 3; c++) next[3 * i + c] = X0[3 * i + c]; }); prev = X; X = next; out.push(X); } return back ? out.reverse() : out; };
   const A = run(X0, false), B = run(X1, true), size = (X) => Math.max(...rods.map(([a, b, l]) => Math.abs(Math.hypot(X[3 * a] - X[3 * b], X[3 * a + 1] - X[3 * b + 1], X[3 * a + 2] - X[3 * b + 2]) - l)));
   let strain = 0, gap = 0;
   const frames = A.map((X, k) => {
@@ -115,6 +116,7 @@ const facing = (c) => { let n = [0, 0, 0]; for (let m = 1; m < c.length - 1; m++
 export function player(move) {
   const E = ends(move);
   if (move.kind === 'reverse') return { at: reversing(move, E) };
+  if (move.kind === 'rigid') return { at(t, write) { move.faces.forEach((f, k) => { const P = carry(move.rigid.motion(move.rigid.names[k], t), E[k].E0); write(k, f.poly.map((p) => put(P, p)), front(P), E[k].q0 + (E[k].q1 - E[k].q0) * t); }); } };
   if (move.kind !== 'solve') return {
     at(t, write) { move.faces.forEach((f, k) => { let P = E[k].E0; f.trail.forEach((h) => { P = hinge(P, h, t); }); write(k, f.poly.map((p) => put(P, p)), front(P), E[k].q0 + (E[k].q1 - E[k].q0) * t); }); },
   };

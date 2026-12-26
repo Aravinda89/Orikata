@@ -1,8 +1,11 @@
-import { cat, cup, dog, heart, plane } from './beginner.js';
-import { frog, helmet, swan } from './easy.js';
+import { bookmark, cat, cup, dog, heart, plane } from './beginner.js';
+import { cicada, frog, helmet, house, shirt, swan } from './easy.js';
 import { box } from './box.js';
+import { pinwheel } from './pinwheel.js';
+import { boat } from './boat.js';
 import { crane, flapping } from './birds.js';
 import { lily } from './lily.js';
+import { toad } from './toad.js';
 import { miura } from './miura.js';
 import { school } from './school.js';
 
@@ -14,4 +17,4 @@ export const levels = [
   { n: 4, name: 'Mastery', text: 'Long sequences, thin points and folds that move together.' },
 ];
 // Every model, in the order they should be learned.
-export const lessons = [dog, cat, heart, cup, plane, helmet, swan, frog, box, flapping, crane, lily, miura];
+export const lessons = [dog, cat, bookmark, heart, cup, plane, house, cicada, shirt, helmet, swan, frog, pinwheel, boat, box, flapping, crane, lily, toad, miura];

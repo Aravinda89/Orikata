@@ -27,7 +27,7 @@ async function clickThrough(name, half, options) {
   const shows = (sel, text) => page.waitForFunction(([q, t]) => document.querySelector(q).textContent.startsWith(t), [sel, text], { timeout: 3000 }).then(() => true, () => false); let slowest = [0, ''];
   await page.waitForFunction(() => document.body.dataset.pictures === 'ready', null, { timeout: 60000 }); await wide('home'); if (!half) { await shot('home'); await page.screenshot({ path: path.join(OUT, `${name}_all.png`), fullPage: true }); }
   const everything = await page.evaluate(() => [...orikata.lessons, ...orikata.school].map((l) => ({ id: l.id, name: l.name, school: !!l.school, steps: orikata.fold(l).steps.length }))), total = everything.reduce((n, l) => n + l.steps, 0); let sum = 0;
-  const list = everything.filter((l) => { const first = sum < total / 2; sum += l.steps; return first === !half; }), models = list.filter((l) => !l.school).length, folded = `folded ${models} of 13`;
+  const list = everything.filter((l) => { const first = sum < total / 2; sum += l.steps; return first === !half; }), models = list.filter((l) => !l.school).length, folded = `folded ${models} of 20`;
   for (const l of list) {
     await page.click(`a.card[href="#/${l.id}/1"]`); if (!(await shows('#name', l.name))) say(`${l.id} did not open`);
     for (let i = 1; i <= l.steps; i++) {

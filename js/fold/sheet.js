@@ -2,16 +2,18 @@
 // flat paper (poly) and where it lies now (m, an isometry). A fold cuts faces along a line, mirrors the
 // part that moves and puts it in a new place in the stack. Nothing is drawn by hand: every picture on
 // the page comes from these folds, and check() proves that the paper never tears or passes through itself.
-import { EPS, ID, add, ap, area, bring, centre, cut, ccw, det, dist, halve, inside, inv, lerp, mid, meet, mirror, mul, overlap, sameIso, scale, shared, side, sub, turn, unit, dot } from './geom.js';
-import { GAP, angleOf, flatPlace, front, layOut, middle, put, vec } from './space.js';
+import { EPS, ID, across, add, ap, area, bring, centre, cut, ccw, det, dist, halve, inside, inv, lerp, mid, meet, mirror, mul, overlap, sameIso, scale, shared, side, sub, turn, unit, dot } from './geom.js';
+import { GAP, angleOf, carry, flatPlace, front, frame, layOut, middle, put, vec } from './space.js';
 
 const placed = (f) => (f.at ??= ccw(f.poly.map((p) => ap(f.m, p))));
 const edges = (poly) => poly.map((p, i) => [p, poly[(i + 1) % poly.length]]);
 const box = (P) => { let a = 9, b = 9, c = -9, d = -9; for (const [x, y] of P) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
 const apart = (A, B) => A[0] > B[2] + EPS || B[0] > A[2] + EPS || A[1] > B[3] + EPS || B[1] > A[3] + EPS;
 
+const known = new WeakMap();                                // the joints of a finished move, kept for the next one
 /** Every pair of faces that share an edge on the flat paper: { i, j, seg, flat }. */
 export function joints(faces) {
+  if (known.has(faces)) return known.get(faces);
   const out = [], boxes = faces.map((f) => box(f.poly));
   for (let i = 0; i < faces.length; i++) for (let j = i + 1; j < faces.length; j++) {
     if (apart(boxes[i], boxes[j])) continue;
@@ -31,14 +33,14 @@ export function layers(faces, js = joints(faces)) {
 
 /** Height of each face in the stack, counted in layers of paper. */
 export function heights(faces, js = joints(faces)) {
-  const g = layers(faces, js), z = {}, over = [], boxes = faces.map((f) => box(placed(f)));
-  g.forEach((k) => { z[k] = 0; });
+  const g = layers(faces, js), over = [], boxes = faces.map((f) => box(placed(f)));
   for (let i = 0; i < faces.length; i++) for (let j = 0; j < i; j++) {
     if (g[i] === g[j] || apart(boxes[i], boxes[j])) continue;
-    if (overlap(placed(faces[i]), placed(faces[j]))) over.push([g[j], g[i]]);
+    if (overlap(placed(faces[i]), placed(faces[j]))) over.push([j, i]);
   }
-  for (let n = 0, moved = true; moved && n < 60; n++) { moved = false; for (const [lo, hi] of over) if (z[hi] < z[lo] + 1) { z[hi] = z[lo] + 1; moved = true; } }
-  return g.map((k) => z[k]);
+  const rise = (g) => { const z = g.map(() => 0); for (let n = 0; n <= faces.length; n++) { let moved = false; for (const [lo, hi] of over) if (z[g[hi]] < z[g[lo]] + 1) { z[g[hi]] = z[g[lo]] + 1; moved = true; } if (!moved) return g.map((k) => z[k]); } return null; };
+  // layers that lie on each other in a circle, like the points of a pinwheel, have no single height: count their faces instead
+  return rise(g) || rise(faces.map((_, i) => i));
 }
 
 /** Does any part of a segment run through the inside of a convex polygon? */
@@ -129,14 +131,14 @@ export class Folding {
     this.steps.push({ ...info, moves: this.moves, before, marksBefore: marks, after: this.faces, marks: this.marks });
     return this;
   }
-  start() { const z = heights(this.faces); this.faces = this.faces.map((f, i) => ({ poly: f.poly, m: f.m, pose: f.pose, E: f.E, q: f.q, m0: f.m, z0: z[i], trail: [] })); this.lines = []; this.arrows = []; }
+  start(js = joints(this.faces), z = heights(this.faces, js)) { this.faces = this.faces.map((f, i) => ({ poly: f.poly, m: f.m, tag: f.tag, half: f.half, pose: f.pose, E: f.E, q: f.q, m0: f.m, z0: z[i], trail: [] })); known.set(this.faces, js); this.lines = []; this.arrows = []; }
   /** Finish a move: note where each face came from and where it went. */
   commit(kind) {
     if (this.held) return;
     const js = joints(this.faces), z = heights(this.faces, js);
     this.moves.push({ kind, faces: this.faces.map((f, i) => ({ poly: f.poly, m0: f.m0, z0: f.z0, m1: f.m, z1: z[i], trail: f.trail, pose: f.pose })), joints: js, lines: this.lines.flatMap((l) => merge(l.segs).map((s) => ({ seg: s, type: l.type }))), arrows: this.arrows, marks: this.marks });
     if (kind === 'tilt') this.faces.forEach((f) => { f.pose = [...(f.pose || []), ...f.trail]; });
-    this.start();
+    this.start(js, z);
   }
   /** Several folds that happen at the same time. */
   together(make) { this.held = true; make(this); this.held = false; this.commit('hinge'); return this; }
@@ -181,7 +183,7 @@ export class Folding {
         let ends = [], d = 0; go.forEach((p, i) => { if (root(i) === r) p.now.forEach((q) => { const e = Math.abs(side(line, q)); if (e > d + 1e-4) { d = e; ends = [q]; } else if (e > d - 1e-4) ends.push(q); }); });
         return scale(ends.reduce((s, q) => add(s, q), [0, 0]), 1 / ends.length);
       });
-      tips.forEach((a) => { if (!this.arrows.some((b) => dist(a, b.from) < 0.05)) this.arrows.push({ from: a, to: ap(mirror(line), a), type }); });
+      tips.forEach((a) => { const to = ap(mirror(line), a); if (!this.arrows.some((b) => dist(a, b.from) < 0.05 && dist(to, b.to) < 0.05)) this.arrows.push({ from: a, to, type }); });
     }
     return marks;
   }
@@ -189,14 +191,14 @@ export class Folding {
   // ---------- simple folds ----------
   /**
    * Fold along a line. move: a point on the part that moves. layers: how many layers at that point
-   * (default all). tuck: { at, under } puts the flap below the top `under` layers at a point.
+   * (default all). tuck: { at, under } puts the flap below the top `under` layers at a point. tag: a name for the part that moves.
    */
-  fold(line, { move, layers: n = Infinity, from, dir = 'valley', tuck, behind, arrow } = {}) {
+  fold(line, { move, layers: n = Infinity, from, dir = 'valley', tuck, behind, arrow, tag } = {}) {
     from ??= dir === 'valley' ? 'top' : 'bottom';
     const { parts, moving, sign } = this.pick(line, move, n, from), { rest, go } = this.rebuild(parts, moving), R = mirror(line);
     this.note(line, go, dir, arrow);
     const hinge = { line, sign, up: dir === 'valley' ? 1 : -1, angle: 180 };
-    const moved = go.map((p) => ({ ...p, m: mul(R, p.m), at: undefined, trail: [...p.trail, hinge] })).reverse();
+    const moved = go.map((p) => ({ ...p, tag: tag ?? p.tag, m: mul(R, p.m), at: undefined, trail: [...p.trail, hinge] })).reverse();
     let k = dir === 'valley' ? rest.length : 0;
     if (behind) k = rest.findIndex((f) => go.some((p) => p.i === f.i));                    // tucked in right behind its own layer
     if (tuck) {
@@ -360,6 +362,76 @@ export class Folding {
     const missing = ps.find((p) => rank(p) < 0); if (missing) throw new Error(`no order given for the face round ${ap(missing.old, centre(missing.poly)).map((v) => v.toFixed(2))}`);
     this.lines.push({ segs: folds, type: 'valley' }); this.marks = [...this.marks, ...folds.map((l) => l.map((q) => ap(inv(this.faces[0].m), q)))]; this.arrows.push(...arrows);
     this.faces = ps.sort((a, b) => rank(a) - rank(b)); this.commit('solve'); return this;
+  }
+
+  /**
+   * Bring the paper from one flat shape to another in one movement. shape: the layers of the new shape as outlines
+   * on the open paper, bottom to top; where two of them meet, the paper is folded. root: the layer that stays.
+   */
+  refold(shape, { root = 0, lines = [], arrows = [] } = {}) {
+    const next = shape.map((poly) => ({ poly: ccw(poly) })), js = joints(next.map((f) => ({ ...f, m: ID }))), seen = new Set([root]), todo = [root];
+    const home = this.faces.find((f) => inside(f.poly, centre(next[root].poly))); next[root].m = home.m;
+    while (todo.length) {
+      const a = todo.pop();
+      for (const k of js) { const b = k.i === a ? k.j : k.j === a ? k.i : -1; if (b < 0 || seen.has(b)) continue; next[b].m = mul(next[a].m, mirror(k.seg)); seen.add(b); todo.push(b); }
+    }
+    const old = this.marks; this.marks = [...old, ...js.map((k) => k.seg)];
+    this.lines.push(...lines.map((l) => ({ segs: [l.seg], type: l.type || 'valley' }))); this.arrows.push(...arrows);
+    this.faces = next.flatMap((n) => this.faces.map((f) => { const poly = overlap(n.poly, f.poly); return poly && { ...f, poly, m: n.m, at: undefined }; }).filter(Boolean));
+    this.commit('solve'); this.moves.at(-1).pin = true; return this;
+  }
+
+  // ---------- stiff parts that turn together ----------
+  /**
+   * Move whole blocks of paper as if they were cardboard: nothing bends, so the movement is exact. block(face, index):
+   * a name for the block a face belongs to. motion(name, t, z): where the block is at time t, as a turn R and a shift o; z is
+   * the height of the hinges in the stack. The tear is measured without the thickness of the paper.
+   */
+  turning(block, motion, { arrows = [], lines = [] } = {}) {
+    const names = this.faces.map(block), js = joints(this.faces); let tear = 0;
+    for (let t = 0; t <= 1.001; t += 0.05) { const E = this.faces.map((f, i) => carry(motion(names[i], Math.min(1, t), 0), flatPlace(f.m))); js.forEach((k) => k.seg.forEach((p) => { tear = Math.max(tear, vec.len(vec.sub(put(E[k.i], p), put(E[k.j], p)))); })); }
+    this.lines.push(...lines.map((l) => ({ segs: [l.seg], type: l.type || 'valley' }))); this.arrows.push(...arrows); return { names, motion, tear };
+  }
+  /**
+   * Open the pocket of a hat and press it flat the other way: the middles of the front and the back go to the sides,
+   * and the two side corners meet in the middle. apex: the closed top. behind: how many layers lie behind the pocket at the
+   * point probe; leave it out for the pocket between the two halves that an earlier pocket made.
+   */
+  pocket({ apex: A, probe, behind }) {
+    const line = [A, [A[0], A[1] - 1]], g = layers(this.faces), here = this.faces.map((f, i) => i).filter((i) => inside(placed(this.faces[i]), probe)), seen = [];
+    let split = 0; for (const i of here) { if (!seen.includes(g[i])) seen.push(g[i]); if (seen.length > behind) { split = i; break; } }
+    const parts = this.faces.flatMap((f, i) => cut(f.poly, line.map((p) => ap(inv(f.m), p))).filter(Boolean).map((poly) => ({ ...f, poly, at: undefined, up: behind === undefined ? f.half > 0 : i >= split })));
+    parts.forEach((f) => { f.right = centre(placed(f))[0] > A[0]; f.half = f.right ? 1 : -1; });
+    const a = Math.max(...parts.flatMap((f) => placed(f).filter((p) => dist(p, A) > 0.05).map((p) => Math.atan2(Math.abs(p[0] - A[0]), A[1] - p[1])))), S = Math.sin(a), C = Math.cos(a), O = [...A, 0];
+    this.faces = parts; const middleLine = joints(parts).filter((k) => parts[k.i].right !== parts[k.j].right).map((k) => k.seg);
+    const M = this.turning((f) => `${f.up ? 'front' : 'back'} ${f.right ? 'right' : 'left'}`, (name, t) => {
+      // the middle of the front leans out by th while the side corners come in to ph; together they always span the same angle
+      const f = name.startsWith('front') ? 1 : -1, r = name.endsWith('right') ? 1 : -1, th = Math.acos(C ** t), ph = Math.acos(Math.min(1, C ** (1 - t))), b = Math.PI / 2 * t, cb = Math.cos(b), sb = Math.sin(b);
+      const spin = ([x, y, z]) => [x * cb - z * sb, y, x * sb + z * cb];
+      return frame(O, [0, -1, 0], [r * S, -C, 0], O, spin([0, -Math.cos(th), f * Math.sin(th)]), spin([r * Math.sin(ph), -Math.cos(ph), 0]));
+    }, { arrows: [{ from: [A[0] + 0.05, probe[1]], to: [A[0] - 0.55 * S, probe[1]], type: 'open' }] });
+    parts.forEach((f, i) => { const { R, o } = M.motion(M.names[i], 1); f.m = mul([R[0][0], R[1][0], R[0][1], R[1][1], o[0], o[1]], f.m); f.at = undefined; f.name = M.names[i]; });
+    const of = (n) => parts.filter((f) => f.name === n);
+    this.faces = [...of('front left').reverse(), ...of('back left'), ...of('front right'), ...of('back right').reverse()]; M.names = this.faces.map((f) => f.name);
+    this.marks = [...this.marks, ...middleLine]; this.commit('rigid'); Object.assign(this.moves.at(-1), { rigid: M, tear: M.tear }); return this;
+  }
+
+  /**
+   * Pull the two outer flaps of a flat square apart, so that they become the ends of a boat. The flaps carry a tag and the
+   * rest is the sail. apex: the top. d: from the middle of the square to its side corner. open: how far the sides of the hull turn, in degrees.
+   */
+  launch({ apex: A, d, open }) {
+    const js0 = joints(this.faces), z = heights(this.faces, js0), y = A[1] - d; this.faces.forEach((f, i) => { f.q = z[i] * GAP * Math.sign(det(f.m)); f.z = z[i]; });
+    const keel = Math.max(...this.faces.filter((f) => f.half < 0).map((f) => f.z)) * GAP + GAP / 2;
+    this.faces = this.faces.flatMap((f) => (f.tag ? [f] : cut(f.poly, across(y).map((p) => ap(inv(f.m), p))).filter(Boolean).map((poly) => ({ ...f, poly, at: undefined }))));
+    const M = this.turning((f) => { const [x, h] = centre(placed(f)); return f.tag ? [f.half, Math.sign(x - A[0])] : [f.half, 0, h > y]; }, ([half, end, sail], t, z = keel) => {
+      const th = open * Math.PI / 180 * t, c = Math.cos(th), s = half * Math.sin(th), V = [A[0] + end * d, y, z];
+      if (sail) return { R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], o: [0, 0, 0] };
+      return end ? frame(V, [-end, -1, 0], [-end, 1, 0], V, [-end, -c, s], [-end * c, 1, 0]) : frame(V, [0, -1, 0], [1, 0, 0], V, [0, -c, s], [1, 0, 0]);
+    }, { arrows: [-1, 1].map((e) => ({ from: [A[0] + e * 0.05, A[1] - 0.06], to: [A[0] + e * 2 * d, A[1] - 0.1], type: 'open' })) });
+    const js = joints(this.faces), fresh = js.filter((k) => !this.faces[k.i].tag && !this.faces[k.j].tag && k.seg.every((p) => Math.abs(ap(this.faces[k.i].m, p)[1] - y) < 1e-5)).map((k) => k.seg);
+    this.moves.push({ kind: 'rigid', joints: js, rigid: M, tear: M.tear, marks: this.marks, arrows: this.arrows, lines: [], faces: this.faces.map((f, i) => { const E0 = flatPlace(f.m); f.E = carry(M.motion(M.names[i], 1), E0); return { poly: f.poly, E0, q0: f.q, E1: f.E, q1: f.q, trail: [] }; }) });
+    this.marks = [...this.marks, ...fresh]; return this;
   }
 
   // ---------- shapes that stand up ----------

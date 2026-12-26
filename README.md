@@ -6,10 +6,10 @@ The paper on the screen is a real 3D sheet. It folds step by step, and you can t
 
 | Level | Models |
 | --- | --- |
-| 1. First folds | Dog face, cat face, heart, drinking cup, paper plane |
-| 2. Layers | Samurai helmet, swan, jumping frog |
-| 3. Bases | Masu box, flapping bird |
-| 4. Mastery | Crane, lily, Miura fold |
+| 1. First folds | Dog face, cat face, corner bookmark, heart, drinking cup, paper plane |
+| 2. Layers | House, cicada, shirt, samurai helmet, swan, jumping frog |
+| 3. Bases | Pinwheel, paper boat, masu box, flapping bird |
+| 4. Mastery | Crane, lily, classic frog, Miura fold |
 
 The **fold school** has ten short lessons, one for each technique: valley, mountain, guide crease, pleat, inside reverse, outside reverse, preliminary base, waterbomb base, squash and petal. The models link to them.
 
@@ -48,4 +48,4 @@ npm run check
 
 Orikata is free to use under the MIT licence, see `LICENSE`.
 
-The models are traditional, except the Miura fold, which was designed by Koryo Miura. 3D drawing by [three.js](https://threejs.org) (MIT licence, see `vendor/LICENSE-three.txt`).
+The models are traditional or widely shared, and no designer is known for them, except the Miura fold, which was designed by Koryo Miura. 3D drawing by [three.js](https://threejs.org) (MIT licence, see `vendor/LICENSE-three.txt`).

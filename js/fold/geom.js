@@ -9,10 +9,10 @@ export const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
 export const scale = (p, k) => [p[0] * k, p[1] * k];
 export const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
 export const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-export const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+export const dist = (p, q) => { const x = p[0] - q[0], y = p[1] - q[1]; return Math.sqrt(x * x + y * y); };        // Math.hypot is much slower
 export const cross = (u, v) => u[0] * v[1] - u[1] * v[0];
 export const dot = (u, v) => u[0] * v[0] + u[1] * v[1];
-export const unit = (u) => scale(u, 1 / Math.hypot(...u));
+export const unit = (u) => scale(u, 1 / Math.sqrt(u[0] * u[0] + u[1] * u[1]));
 
 export const ap = (m, p) => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]];
 /** mul(m, n) applies n first, then m. */
@@ -40,7 +40,7 @@ export const turn = (deg, about = [0, 0]) => {
 };
 
 /** Signed distance of a point from a line; positive on its left. */
-export const side = ([p, q], r) => cross(unit(sub(q, p)), sub(r, p));
+export const side = ([p, q], r) => { const x = q[0] - p[0], y = q[1] - p[1]; return (x * (r[1] - p[1]) - y * (r[0] - p[0])) / Math.sqrt(x * x + y * y); };
 
 export const area = (poly) => { let a = 0; for (let i = 0; i < poly.length; i++) a += cross(poly[i], poly[(i + 1) % poly.length]); return a / 2; };
 export const centre = (poly) => {

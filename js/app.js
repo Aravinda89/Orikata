@@ -19,7 +19,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const pictures = [], MOMENT = { valley: 0.72, mountain: 0.72, crease: 0.72, pleat: 0.72, inside: 0.66, outside: 0.72, preliminary: 0.76, waterbomb: 0.76, squash: 0.72, petal: 0.74 };   // a technique shows best half way
 function card(l) {
   const a = el('a', 'card'); a.href = `#/${l.id}/1`; const c = el('canvas'); c.width = 500; c.height = 400; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `Picture of the ${low(l)}`);
-  a.append(c, el('h3', '', l.name), el('p', '', l.school ? l.short : `${plural(fold(l).steps.length, 'step')}, about ${l.minutes} minutes`)); const t = el('p', 'tick', 'Folded'); t.hidden = true; t.dataset.done = l.id; a.append(t);
+  a.append(c, el('h3', '', l.name), el('p', 'size', l.school ? l.short : `About ${l.minutes} minutes`)); const t = el('p', 'tick', 'Folded'); t.hidden = true; t.dataset.done = l.id; a.append(t);
   pictures.push({ l, c }); return a;
 }
 levels.forEach((v) => {
@@ -40,7 +40,8 @@ function drawPictures() {
   const canvas = document.createElement('canvas'), st = new Stage(canvas, { control: false }); st.margin = 1.12; st.resize(500, 400); let i = 0;
   const one = () => {
     if (i >= pictures.length) { st.dispose(); document.body.dataset.pictures = 'ready'; return; }
-    const { l, c } = pictures[i++]; st.show(l, fold(l).steps.length - 1); st.seek(l.school ? MOMENT[l.id] * st.length : st.length); st.snap = true; st.draw(); c.getContext('2d').drawImage(canvas, 0, 0); setTimeout(one, 0);
+    const { l, c } = pictures[i++], n = fold(l).steps.length; if (!l.school) c.parentElement.querySelector('.size').textContent = `${plural(n, 'step')}, about ${l.minutes} minutes`;
+    st.show(l, n - 1); st.seek(l.school ? MOMENT[l.id] * st.length : st.length); st.snap = true; st.draw(); c.getContext('2d').drawImage(canvas, 0, 0); setTimeout(one, 0);
   };
   one();
 }

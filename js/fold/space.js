@@ -18,6 +18,14 @@ export function swing(E, a, dir, angle) {
   const r = (p) => v.add(v.add(v.mul(p, c), v.mul(v.cross(k, p), s)), v.mul(k, v.dot(k, p) * (1 - c)));
   return { o: v.add(a, r(v.sub(E.o, a))), u: r(E.u), w: r(E.w) };
 }
+/** The stiff movement that takes a point O with two directions a, b to the point P with directions c, d. */
+export function frame(O, a, b, P, c, d) {
+  const base = (p, q) => { const x = v.unit(p), z = v.unit(v.cross(p, q)); return [x, v.cross(z, x), z]; }, A = base(a, b), B = base(c, d);
+  const R = [0, 1, 2].map((i) => [0, 1, 2].map((j) => A[0][j] * B[0][i] + A[1][j] * B[1][i] + A[2][j] * B[2][i])), r = (p) => R.map((row) => v.dot(row, p));
+  return { R, o: v.sub(P, r(O)) };
+}
+/** Carry a place along with a stiff movement. */
+export const carry = ({ R, o }, E) => { const r = (p) => R.map((row) => v.dot(row, p)); return { o: v.add(r(E.o), o), u: r(E.u), w: r(E.w) }; };
 /** Apply one hinge of a straight fold, t from 0 to 1. */
 export function hinge(E, h, t) {
   if (h.spin) return swing(E, [...h.about, 0], [0, 0, 1], h.spin * Math.PI / 180 * t);
